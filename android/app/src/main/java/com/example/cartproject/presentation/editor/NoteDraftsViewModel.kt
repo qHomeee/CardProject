@@ -1,0 +1,122 @@
+package com.example.cartproject.presentation.editor
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.cartproject.domain.AppError
+import com.example.cartproject.domain.Outcome
+import com.example.cartproject.domain.decks.CardDraftGenerator
+import com.example.cartproject.domain.decks.LocalDeckId
+import com.example.cartproject.domain.decks.MAX_GENERATION_NOTE_LENGTH
+import com.example.cartproject.domain.decks.MIN_GENERATION_NOTE_LENGTH
+import com.example.cartproject.domain.decks.MaterialField
+import com.example.cartproject.domain.decks.MaterialIssue
+import com.example.cartproject.domain.decks.SaveOwnCard
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** Одна предложенная карточка до или после сохранения в набор. */
+internal data class EditableDraft(
+    val question: String,
+    val answer: String,
+    val saved: Boolean = false,
+    val invalidFields: Map<MaterialField, MaterialIssue> = emptyMap(),
+    val saveFailed: Boolean = false,
+)
+
+/** Состояние конспекта, запроса и предложенных карточек. */
+internal data class NoteDraftsState(
+    val note: String = "",
+    val invalidNote: Boolean = false,
+    val generationError: AppError? = null,
+    val generating: Boolean = false,
+    val drafts: List<EditableDraft>? = null,
+    val savingIndex: Int? = null,
+) {
+    val busy: Boolean get() = generating || savingIndex != null
+}
+
+/** Запрашивает предложения и сохраняет выбранную отредактированную карточку. */
+internal class NoteDraftsViewModel(
+    private val deckId: LocalDeckId,
+    private val generator: CardDraftGenerator,
+    private val saveOwnCard: SaveOwnCard,
+) : ViewModel() {
+    private val state = MutableStateFlow(NoteDraftsState())
+    val uiState = state.asStateFlow()
+
+    /** Меняет конспект между запросами. */
+    fun updateNote(note: String) {
+        val current = state.value
+        if (!current.busy) state.value = current.copy(note = note, invalidNote = false)
+    }
+
+    /** Проверяет длину и запрашивает новые черновики. */
+    fun generate() {
+        val current = state.value
+        if (current.busy) return
+        val note = current.note.trim()
+        if (note.codePointCount(0, note.length) !in
+            MIN_GENERATION_NOTE_LENGTH..MAX_GENERATION_NOTE_LENGTH
+        ) {
+            state.value = current.copy(invalidNote = true)
+            return
+        }
+        state.value = current.copy(generating = true, generationError = null)
+        viewModelScope.launch {
+            val result = generator.generate(note)
+            state.value = when (result) {
+                is Outcome.Success -> current.copy(
+                    invalidNote = false,
+                    generationError = null,
+                    drafts = result.value.map { EditableDraft(it.question, it.answer) },
+                )
+                is Outcome.Failure -> current.copy(
+                    invalidNote = false,
+                    generationError = result.error,
+                )
+            }
+        }
+    }
+
+    /** Исправляет поле карточки перед сохранением. */
+    fun edit(index: Int, field: MaterialField, value: String) {
+        val current = state.value
+        val draft = current.drafts?.getOrNull(index) ?: return
+        if (current.busy || draft.saved) return
+        val edited = when (field) {
+            MaterialField.Question -> draft.copy(question = value)
+            MaterialField.Answer -> draft.copy(answer = value)
+            else -> return
+        }
+        state.value =
+            current.withDraft(index, edited.copy(invalidFields = draft.invalidFields - field))
+    }
+
+    /** Записывает одну карточку с обычной проверкой и начальным сроком повторения. */
+    fun save(index: Int) {
+        val current = state.value
+        val draft = current.drafts?.getOrNull(index) ?: return
+        if (current.busy || draft.saved) return
+        state.value =
+            current.withDraft(index, draft.copy(saveFailed = false)).copy(savingIndex = index)
+        viewModelScope.launch {
+            val result = saveOwnCard(deckId, null, draft.question, draft.answer)
+            val updated = when (result) {
+                is Outcome.Success -> draft.copy(
+                    saved = true,
+                    invalidFields = emptyMap(),
+                    saveFailed = false,
+                )
+                is Outcome.Failure -> {
+                    val fields = (result.error as? AppError.InvalidFields)?.fields
+                    draft.copy(invalidFields = fields.orEmpty(), saveFailed = fields == null)
+                }
+            }
+            state.value = current.withDraft(index, updated)
+        }
+    }
+
+    private fun NoteDraftsState.withDraft(index: Int, draft: EditableDraft): NoteDraftsState =
+        copy(drafts = requireNotNull(drafts).toMutableList().apply { set(index, draft) })
+}

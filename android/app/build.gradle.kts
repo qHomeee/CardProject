@@ -30,8 +30,8 @@ android {
         applicationId = "com.example.cartproject"
         minSdk = 24
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.0-rc.2"
+        versionCode = 3
+        versionName = "1.0-rc.3"
         buildConfigField("String", "CATALOG_BASE_URL", "\"$catalogOrigin\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

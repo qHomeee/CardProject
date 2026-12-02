@@ -14,6 +14,7 @@ import com.example.cartproject.presentation.catalog.CatalogViewModel
 import com.example.cartproject.presentation.decks.DeckDetailViewModel
 import com.example.cartproject.presentation.decks.MyDecksViewModel
 import com.example.cartproject.presentation.editor.MaterialEditorViewModel
+import com.example.cartproject.presentation.editor.NoteDraftsViewModel
 import com.example.cartproject.presentation.settings.ReminderSettingsViewModel
 import com.example.cartproject.presentation.settings.SettingsViewModel
 import com.example.cartproject.presentation.statistics.StatisticsViewModel
@@ -46,6 +47,7 @@ internal val appModule = module {
     viewModel { StatisticsViewModel(get()) }
     viewModel { params -> DeckDetailViewModel(params.get(), get(), get(), get()) }
     viewModel { params -> MaterialEditorViewModel(params.get(), get(), get(), get(), get()) }
+    viewModel { params -> NoteDraftsViewModel(params.get(), get(), get()) }
     viewModel {
         val connectivity = androidContext().getSystemService(ConnectivityManager::class.java)
         CatalogViewModel(get(), get()) { connectivity.activeNetwork != null }

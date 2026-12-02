@@ -49,6 +49,7 @@ internal fun MaterialEditorScreen(
     state: EditorUiState,
     onBack: () -> Unit,
     onOpenCard: (LocalCardId?) -> Unit,
+    onGenerateCards: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
@@ -71,7 +72,7 @@ internal fun MaterialEditorScreen(
                         EditorReadError(state.error, viewModel::retryRead)
                     }
                 }
-                is EditorUiState.Form -> EditorForm(viewModel, state, onOpenCard)
+                is EditorUiState.Form -> EditorForm(viewModel, state, onOpenCard, onGenerateCards)
             }
         }
     }
@@ -101,6 +102,7 @@ private fun EditorForm(
     editor: MaterialEditorViewModel,
     form: EditorUiState.Form,
     onOpenCard: (LocalCardId?) -> Unit,
+    onGenerateCards: () -> Unit,
 ) {
     val target = editor.target
     val focusManager = LocalFocusManager.current
@@ -148,6 +150,17 @@ private fun EditorForm(
         }
         if (isDeck) {
             item(key = "cards-heading") { EditorHeading(R.string.deck_detail_cards) }
+            if (existing) {
+                item(key = "generate-cards") {
+                    ZapomniButton(
+                        label = stringResource(R.string.generation_title),
+                        onClick = onGenerateCards,
+                        secondary = true,
+                        enabled = form.editable,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             if (form.cardListError) {
                 item(key = "cards-error") {
                     StatusMessage(
@@ -301,8 +314,9 @@ private fun EditorSecondaryField(
     )
 }
 
+/** Объясняет ошибку поля в редакторах материала и черновика. */
 @Composable
-private fun editorFieldError(field: MaterialField, issue: MaterialIssue?): String? = when (issue) {
+internal fun editorFieldError(field: MaterialField, issue: MaterialIssue?): String? = when (issue) {
     MaterialIssue.TooLong -> stringResource(R.string.editor_too_long, field.maxLength)
     MaterialIssue.UnsupportedCharacter -> stringResource(R.string.editor_invalid_characters)
     MaterialIssue.Required -> {

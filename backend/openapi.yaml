@@ -176,6 +176,49 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '500': {$ref: '#/components/responses/InternalError'}
         '503': {$ref: '#/components/responses/Unavailable'}
+
+  /api/v1/flashcards/generate:
+    post:
+      operationId: generateCards
+      tags: [Карточки из конспекта]
+      summary: Предложить до пяти черновиков карточек
+      description: Передаёт конспект в OpenRouter. Черновики возвращаются клиенту без записи в базу.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, minLength: 20, maxLength: 4000}
+            example:
+              text: "Вода замерзает при 0 °C и кипит при 100 °C при нормальном давлении."
+      responses:
+        "200":
+          description: От нуля до пяти черновиков
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards]
+                properties:
+                  cards:
+                    type: array
+                    maxItems: 5
+                    items: {$ref: "#/components/schemas/CardWrite"}
+        "422":
+          description: Ошибка поля text
+        "429":
+          description: Лимит запросов
+        "502":
+          description: Некорректный ответ модели
+        "503":
+          description: Генерация временно недоступна
+        "504":
+          description: Истёк срок ожидания ответа модели
+
 components:
   securitySchemes:
     EditorKey:

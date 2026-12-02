@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
+    alias(libs.plugins.kotlinx.kover)
 }
 
 val catalogOrigin = providers.gradleProperty("zapomni.catalogBaseUrl")
@@ -56,6 +57,33 @@ android {
 
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+kover {
+    reports {
+        filters {
+            includes {
+                classes("com.example.cartproject.presentation.*")
+            }
+            excludes {
+                classes(
+                    "com.example.cartproject.presentation.components.*",
+                    "com.example.cartproject.presentation.navigation.*",
+                    "com.example.cartproject.presentation.theme.*",
+                    "com.example.cartproject.presentation.*ScreenKt*",
+                    "com.example.cartproject.presentation.settings.ReminderSettingsKt*",
+                    "com.example.cartproject.presentation.*ComposableSingletons*",
+                )
+            }
+        }
+        variant("debug") {
+            verify {
+                rule {
+                    minBound(60)
+                }
+            }
+        }
+    }
 }
 
 dependencies {

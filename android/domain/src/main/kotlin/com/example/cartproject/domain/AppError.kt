@@ -32,6 +32,9 @@ sealed interface AppError {
     /** Ответ каталога не соответствует ожидаемому контракту. */
     data object InvalidCatalogData : AppError
 
+    /** Причина ошибки генерации карточек по конспекту. */
+    enum class Generation : AppError { Busy, Timeout, Unavailable, InvalidResponse }
+
     /** Локальное хранилище не удалось прочитать. */
     data object LocalRead : AppError
 

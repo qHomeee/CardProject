@@ -18,6 +18,8 @@ import com.example.cartproject.presentation.editor.EditorTarget
 import com.example.cartproject.presentation.editor.EditorUiState
 import com.example.cartproject.presentation.editor.MaterialEditorScreen
 import com.example.cartproject.presentation.editor.MaterialEditorViewModel
+import com.example.cartproject.presentation.editor.NoteDraftsScreen
+import com.example.cartproject.presentation.editor.NoteDraftsViewModel
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -34,6 +36,9 @@ internal data class EditDeckRoute(val deckId: Long)
 @Serializable
 internal data class CardEditorRoute(val deckId: Long, val cardId: Long = 0L)
 
+@Serializable
+private data class NoteDraftsRoute(val deckId: Long)
+
 /** Добавляет маршруты редактора из локального раздела. */
 internal fun NavGraphBuilder.materialEditorDestinations(navController: NavHostController) {
     composable<NewDeckRoute> { entry ->
@@ -42,6 +47,14 @@ internal fun NavGraphBuilder.materialEditorDestinations(navController: NavHostCo
     composable<EditDeckRoute> { entry ->
         val id = LocalDeckId(entry.toRoute<EditDeckRoute>().deckId)
         EditorDestination(EditorTarget.Deck(id), entry, navController)
+    }
+    composable<NoteDraftsRoute> { entry ->
+        val id = LocalDeckId(entry.toRoute<NoteDraftsRoute>().deckId)
+        val viewModel = koinViewModel<NoteDraftsViewModel> { parametersOf(id) }
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        NoteDraftsScreen(viewModel, state) {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
     }
     composable<CardEditorRoute> { entry ->
         val route = entry.toRoute<CardEditorRoute>()
@@ -89,6 +102,12 @@ private fun EditorDestination(
         state = state,
         onBack = {
             if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        },
+        onGenerateCards = {
+            val deckId = (target as? EditorTarget.Deck)?.id
+            if (deckId != null && navController.currentBackStackEntry == entry) {
+                navController.navigate(NoteDraftsRoute(deckId.value)) { launchSingleTop = true }
+            }
         },
         onOpenCard = { cardId ->
             val deckId = (target as? EditorTarget.Deck)?.id

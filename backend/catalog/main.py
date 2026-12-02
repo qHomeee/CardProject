@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import yaml
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -21,6 +22,8 @@ from catalog.errors import (
     internal_error_handler,
     validation_error_handler,
 )
+from catalog.generation import GenerationLimit, OpenRouter
+from catalog.generation import router as generation_router
 from catalog.routes import router
 
 CONTRACT = Path(__file__).resolve().parents[1] / "openapi.yaml"
@@ -32,8 +35,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = database_engine()
     app.state.engine = engine
     app.state.editor_key = os.getenv("EDITOR_API_KEY")
+    key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    app.state.generator = None
+    app.state.generation_limit = GenerationLimit()
     try:
-        yield
+        if key:
+            async with httpx2.AsyncClient(
+                headers={"Authorization": f"Bearer {key}", "X-Title": "Zapomni"},
+                timeout=httpx2.Timeout(20, connect=5),
+            ) as client:
+                app.state.generator = OpenRouter(client)
+                yield
+        else:
+            yield
     finally:
         engine.dispose()
 
@@ -42,6 +56,7 @@ def create_app() -> FastAPI:
     """Регистрирует маршруты, ошибки и опубликованный контракт каталога."""
     app = FastAPI(title="Каталог наборов «Запомни»", version="0.1.0", lifespan=lifespan)
     app.include_router(router)
+    app.include_router(generation_router)
     app.add_exception_handler(CatalogError, catalog_error_handler)
     app.add_exception_handler(HTTPException, catalog_http_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)

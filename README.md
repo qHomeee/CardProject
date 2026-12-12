@@ -43,6 +43,17 @@
 
 Для генерации нужен FastAPI с доступом к OVHcloud AI Endpoints. Опубликованный APK 1.0-rc.2 содержит основной сценарий приложения. [Настройка сервера для генерации](backend/README.md#карточки-из-конспекта).
 
+## Зависимости Android
+
+Hilt собирает граф приложения. Модули находятся в пакете `com.example.cartproject.di`.
+
+- `NetworkModule` предоставляет общий Ktor-клиент и адрес FastAPI и связывает `ZapomniApi` с реализацией на Ktor. [Сетевой модуль](android/app/src/main/java/com/example/cartproject/di/NetworkModule.kt)
+- `CatalogModule` связывает `CatalogReader` и `CardDraftGenerator` с адаптерами, которые получают `ZapomniApi` через Hilt. [Модуль каталога](android/app/src/main/java/com/example/cartproject/di/CatalogModule.kt)
+- `StorageModule` предоставляет Room, DataStore и хранилища. [Модуль хранения](android/app/src/main/java/com/example/cartproject/di/StorageModule.kt)
+- `AppModule` связывает сценарии приложения с хранилищами, датчиками и напоминаниями. [Модуль приложения](android/app/src/main/java/com/example/cartproject/di/AppModule.kt)
+
+Экран «Карточки из конспекта» получает `NoteDraftsViewModel` через Hilt. ViewModel вызывает `CardDraftGenerator`, а `ZapomniApi` выполняет HTTP-запрос к FastAPI. На стороне сервера FastAPI обращается к OVHcloud.
+
 ## Аналоги
 
 Сравнение проверено по официальным материалам 4 ноября 2026 года. «Не подтверждено» означает ограничение выбранных источников, а не отсутствие функции. Тарифы и условия покупки не сравнивались.
@@ -71,7 +82,7 @@
 
 ## Текущее состояние и файлы
 
-- [Android-проект](android) состоит из модуля приложения :app и отдельного Kotlin/JVM-модуля :domain. Каркас открывает экран «Мои наборы» и получает данные через Koin.
+- [Android-проект](android) состоит из модуля приложения `:app` и отдельного Kotlin/JVM-модуля `:domain`. Hilt связывает ViewModel, хранилища и API-клиент.
 - `docs/01-idea.docx` — карточка идеи для практики 1; статус проверки указан в `docs/progress.md`.
 - `docs/02-tz.docx` — техническое задание для практики 2: семь экранов, 16 функциональных требований, критерии приёмки, шесть user stories, MoSCoW и use-case-диаграмма.
 - `docs/03-stack.docx` — практика 3: выбор инструментов, проверка существующих версий, сравнение FastAPI и Django REST framework, тестирование, деплой и риски.

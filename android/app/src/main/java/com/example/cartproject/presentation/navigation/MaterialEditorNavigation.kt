@@ -3,6 +3,7 @@ package com.example.cartproject.presentation.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,8 +22,6 @@ import com.example.cartproject.presentation.editor.MaterialEditorViewModel
 import com.example.cartproject.presentation.editor.NoteDraftsScreen
 import com.example.cartproject.presentation.editor.NoteDraftsViewModel
 import kotlinx.serialization.Serializable
-import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 /** Маршрут создания набора. */
 @Serializable
@@ -37,7 +36,7 @@ internal data class EditDeckRoute(val deckId: Long)
 internal data class CardEditorRoute(val deckId: Long, val cardId: Long = 0L)
 
 @Serializable
-private data class NoteDraftsRoute(val deckId: Long)
+internal data class NoteDraftsRoute(val deckId: Long)
 
 /** Добавляет маршруты редактора из локального раздела. */
 internal fun NavGraphBuilder.materialEditorDestinations(navController: NavHostController) {
@@ -49,8 +48,7 @@ internal fun NavGraphBuilder.materialEditorDestinations(navController: NavHostCo
         EditorDestination(EditorTarget.Deck(id), entry, navController)
     }
     composable<NoteDraftsRoute> { entry ->
-        val id = LocalDeckId(entry.toRoute<NoteDraftsRoute>().deckId)
-        val viewModel = koinViewModel<NoteDraftsViewModel> { parametersOf(id) }
+        val viewModel = hiltViewModel<NoteDraftsViewModel>(entry)
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         NoteDraftsScreen(viewModel, state) {
             if (navController.currentBackStackEntry == entry) navController.popBackStack()
@@ -69,7 +67,9 @@ private fun EditorDestination(
     entry: NavBackStackEntry,
     navController: NavHostController,
 ) {
-    val viewModel = koinViewModel<MaterialEditorViewModel> { parametersOf(target) }
+    val viewModel = hiltViewModel<MaterialEditorViewModel, MaterialEditorViewModel.Factory>(entry) {
+        it.create(target)
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val completion = (state as? EditorUiState.Form)?.completion
 

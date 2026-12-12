@@ -9,6 +9,8 @@ import com.example.cartproject.domain.decks.CatalogDeckSummary
 import com.example.cartproject.domain.decks.MaterialField
 import com.example.cartproject.domain.decks.MaterialIssue
 import com.example.cartproject.domain.decks.SearchCatalog
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -38,10 +40,11 @@ internal sealed interface CatalogResult {
 }
 
 /** Выполняет последний запрос, сохраняя введённый текст между запусками экрана. */
-internal class CatalogViewModel(
+@HiltViewModel
+internal class CatalogViewModel @Inject constructor(
     private val search: SearchCatalog,
     private val savedState: SavedStateHandle,
-    private val hasConnection: () -> Boolean,
+    private val connection: CatalogConnection,
 ) : ViewModel() {
     private val state = MutableStateFlow(
         CatalogUiState(savedState[QUERY_KEY] ?: "", CatalogResult.Loading),
@@ -70,7 +73,13 @@ internal class CatalogViewModel(
         state.value = CatalogUiState(query, CatalogResult.Loading)
         request = viewModelScope.launch {
             if (waitForTyping) delay(SEARCH_DELAY_MS)
-            val result = if (hasConnection()) searchResult(query) else CatalogResult.Offline
+            val result = if (connection.isAvailable()) {
+                searchResult(
+                    query,
+                )
+            } else {
+                CatalogResult.Offline
+            }
             ensureActive()
             state.value = CatalogUiState(query, result)
         }
@@ -84,7 +93,13 @@ internal class CatalogViewModel(
                     error.fields[MaterialField.Search],
                 )
                 AppError.Network, AppError.CatalogTimeout -> {
-                    if (hasConnection()) CatalogResult.Error(error) else CatalogResult.Offline
+                    if (connection.isAvailable()) {
+                        CatalogResult.Error(
+                            error,
+                        )
+                    } else {
+                        CatalogResult.Offline
+                    }
                 }
                 else -> CatalogResult.Error(error)
             }

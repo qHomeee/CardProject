@@ -3,20 +3,24 @@ package com.example.cartproject.data.settings
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.koin.core.context.GlobalContext
 
 /** Восстанавливает расписание после системных изменений и принимает сигнал будильника. */
+@AndroidEntryPoint
 class StudyReminderReceiver : BroadcastReceiver() {
+    @Inject
+    internal lateinit var reminders: StudyReminderController
+
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val reminders = GlobalContext.get().get<StudyReminderController>()
                 withTimeoutOrNull(8_000) {
                     when (action) {
                         REMINDER_ALARM_ACTION -> reminders.deliver(

@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,8 +54,6 @@ import com.example.cartproject.presentation.theme.ZapomniSize
 import com.example.cartproject.presentation.theme.ZapomniTheme
 import java.util.UUID
 import kotlinx.serialization.Serializable
-import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 /** Вкладка общего каталога. */
 @Serializable
@@ -169,7 +168,7 @@ internal fun ZapomniApp(catalog: CatalogViewModel, myDecks: MyDecksViewModel) {
             }
             composable<SettingsRoute> { SettingsScreen() }
             composable<StatisticsRoute> { entry ->
-                val viewModel = koinViewModel<StatisticsViewModel>()
+                val viewModel = hiltViewModel<StatisticsViewModel>(entry)
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 StatisticsScreen(state, onRetry = viewModel::load) {
                     if (navController.currentBackStackEntry == entry) navController.popBackStack()
@@ -239,7 +238,9 @@ private fun DeckDetailDestination(
     onAddCard: (() -> Unit)? = null,
     onStartStudy: (() -> Unit)? = null,
 ) {
-    val viewModel = koinViewModel<DeckDetailViewModel> { parametersOf(source) }
+    val viewModel = hiltViewModel<DeckDetailViewModel, DeckDetailViewModel.Factory> {
+        it.create(source)
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshLocal() }
     val action = state.action

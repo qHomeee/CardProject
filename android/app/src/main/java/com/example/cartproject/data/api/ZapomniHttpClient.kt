@@ -1,4 +1,4 @@
-package com.example.cartproject.data.catalog
+package com.example.cartproject.data.api
 
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -10,16 +10,16 @@ import kotlinx.serialization.json.Json
 
 internal const val CATALOG_TIMEOUT_MILLIS = 15_000L
 
-/** Создаёт клиент публичного каталога с системной проверкой TLS. */
-internal fun createCatalogHttpClient(): HttpClient = HttpClient(OkHttp) {
-    configureCatalogHttp()
+/** Создаёт общий клиент FastAPI с системной проверкой TLS. */
+internal fun createZapomniHttpClient(): HttpClient = HttpClient(OkHttp) {
+    configureZapomniHttp()
     engine {
         config { retryOnConnectionFailure(false) }
     }
 }
 
 /** Применяет общую конфигурацию к рабочему клиенту и MockEngine. */
-internal fun HttpClientConfig<*>.configureCatalogHttp() {
+internal fun HttpClientConfig<*>.configureZapomniHttp() {
     expectSuccess = false
     followRedirects = false
     install(ContentNegotiation) {

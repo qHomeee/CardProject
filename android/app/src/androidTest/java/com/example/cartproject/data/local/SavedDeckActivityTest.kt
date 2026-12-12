@@ -14,28 +14,45 @@ import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.DeleteOwnMaterial
 import com.example.cartproject.domain.decks.SaveOwnCard
 import com.example.cartproject.domain.decks.SaveOwnDeck
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.core.context.GlobalContext
 
 /** Проверяет связь экрана с настоящим Room и графом приложения. */
 @RunWith(AndroidJUnit4::class)
+@HiltAndroidTest
 class SavedDeckActivityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @Inject
+    lateinit var save: SaveOwnDeck
+
+    @Inject
+    lateinit var delete: DeleteOwnMaterial
+
+    @Inject
+    lateinit var saveCard: SaveOwnCard
+
+    @Before
+    fun inject() {
+        hilt.inject()
+    }
+
+    @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
 
     /** Экран видит запись Room и поднимает её после пересоздания Activity. */
     @Test
     fun displaysSavedDeckAfterActivityRecreation() {
-        val koin = GlobalContext.get()
-        val save = koin.get<SaveOwnDeck>()
-        val delete = koin.get<DeleteOwnMaterial>()
-        val saveCard = koin.get<SaveOwnCard>()
         val title = "Офлайн набор ${UUID.randomUUID().toString().take(6)}"
         val id = runBlocking { (save(null, title, "Проверка Room") as Outcome.Success).value }
         try {

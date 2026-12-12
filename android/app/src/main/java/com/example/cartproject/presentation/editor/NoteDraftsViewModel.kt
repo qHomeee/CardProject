@@ -1,7 +1,9 @@
 package com.example.cartproject.presentation.editor
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.example.cartproject.domain.AppError
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.CardDraftGenerator
@@ -11,6 +13,9 @@ import com.example.cartproject.domain.decks.MIN_GENERATION_NOTE_LENGTH
 import com.example.cartproject.domain.decks.MaterialField
 import com.example.cartproject.domain.decks.MaterialIssue
 import com.example.cartproject.domain.decks.SaveOwnCard
+import com.example.cartproject.presentation.navigation.NoteDraftsRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -37,11 +42,19 @@ internal data class NoteDraftsState(
 }
 
 /** Запрашивает предложения и сохраняет выбранную отредактированную карточку. */
+@HiltViewModel
 internal class NoteDraftsViewModel(
     private val deckId: LocalDeckId,
     private val generator: CardDraftGenerator,
     private val saveOwnCard: SaveOwnCard,
 ) : ViewModel() {
+    @Inject
+    constructor(
+        state: SavedStateHandle,
+        generator: CardDraftGenerator,
+        saveOwnCard: SaveOwnCard,
+    ) : this(LocalDeckId(state.toRoute<NoteDraftsRoute>().deckId), generator, saveOwnCard)
+
     private val state = MutableStateFlow(NoteDraftsState())
     val uiState = state.asStateFlow()
 

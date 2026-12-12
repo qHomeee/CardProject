@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.ObserveMyDecks
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,7 +18,8 @@ import kotlinx.coroutines.flow.update
 
 /** Наблюдает локальные наборы и повторяет чтение по запросу пользователя. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class MyDecksViewModel(observeMyDecks: ObserveMyDecks) : ViewModel() {
+@HiltViewModel
+internal class MyDecksViewModel @Inject constructor(observeMyDecks: ObserveMyDecks) : ViewModel() {
     private val reloads = MutableStateFlow(0L)
 
     val uiState: StateFlow<MyDecksUiState> = reloads.flatMapLatest {

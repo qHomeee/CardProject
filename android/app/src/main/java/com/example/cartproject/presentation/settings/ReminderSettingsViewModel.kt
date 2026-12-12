@@ -2,12 +2,15 @@ package com.example.cartproject.presentation.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.cartproject.data.settings.StudyReminderController
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.settings.ObserveSettings
 import com.example.cartproject.domain.settings.ReminderPreference
 import com.example.cartproject.domain.settings.ReminderStatus
 import com.example.cartproject.domain.settings.UpdateSettings
+import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalTime
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,11 +38,19 @@ internal data class ReminderSettingsState(
 private val DefaultReminderTime = LocalTime.of(20, 0)
 
 /** Сохраняет предпочтение и отдельно показывает фактическую доступность напоминания. */
+@HiltViewModel
 internal class ReminderSettingsViewModel(
     private val observe: ObserveSettings,
     private val update: UpdateSettings,
     private val restoreSchedule: suspend () -> Outcome<ReminderStatus>,
 ) : ViewModel() {
+    @Inject
+    constructor(
+        observe: ObserveSettings,
+        update: UpdateSettings,
+        reminders: StudyReminderController,
+    ) : this(observe, update, reminders::restoreSchedule)
+
     private val state = MutableStateFlow(ReminderSettingsState())
     val uiState = state.asStateFlow()
     private var reading: Job? = null

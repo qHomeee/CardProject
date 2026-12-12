@@ -1,44 +1,29 @@
 package com.example.cartproject.data.generation
 
+import com.example.cartproject.data.api.ZapomniApi
 import com.example.cartproject.domain.AppError
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.CardDraftGenerator
 import com.example.cartproject.domain.decks.CardText
 import com.example.cartproject.domain.decks.MAX_GENERATED_CARDS
 import com.example.cartproject.domain.decks.MaterialValidator
-import io.ktor.client.HttpClient
 import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpRequestTimeoutException
-import io.ktor.client.plugins.timeout
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.request.url
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.Url
-import io.ktor.http.appendPathSegments
-import io.ktor.http.contentType
 import io.ktor.serialization.ContentConvertException
 import java.io.IOException
 import java.net.SocketTimeoutException
+import javax.inject.Inject
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.Serializable
 
 /** Запрашивает черновики у FastAPI и проверяет формат ответа. */
-internal class RemoteCardDraftGenerator(private val client: HttpClient, private val origin: Url) :
+internal class RemoteCardDraftGenerator @Inject constructor(private val api: ZapomniApi) :
     CardDraftGenerator {
     override suspend fun generate(note: String): Outcome<List<CardText>> = try {
-        val response = client.post(origin) {
-            url { appendPathSegments("api", "v1", "flashcards", "generate") }
-            timeout {
-                requestTimeoutMillis = 26_000
-                socketTimeoutMillis = 25_000
-            }
-            contentType(ContentType.Application.Json)
-            setBody(GenerationRequest(note))
-        }
+        val response = api.generateCardDrafts(note)
         when (response.status) {
             HttpStatusCode.OK -> response.body<GenerationResponse>().validatedCards()
             HttpStatusCode.TooManyRequests -> Outcome.Failure(AppError.Generation.Busy)
@@ -59,9 +44,6 @@ internal class RemoteCardDraftGenerator(private val client: HttpClient, private 
         Outcome.Failure(error)
     }
 }
-
-@Serializable
-private data class GenerationRequest(val text: String)
 
 @Serializable
 private data class GenerationResponse(val cards: List<GeneratedCard>)

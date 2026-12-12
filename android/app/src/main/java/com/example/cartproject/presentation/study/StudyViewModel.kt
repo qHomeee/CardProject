@@ -1,7 +1,9 @@
 package com.example.cartproject.presentation.study
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.example.cartproject.domain.AppError
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.LocalDeckId
@@ -17,8 +19,11 @@ import com.example.cartproject.domain.study.StudySession
 import com.example.cartproject.domain.study.StudySessionId
 import com.example.cartproject.domain.study.StudyStart
 import com.example.cartproject.domain.study.StudySummary
+import com.example.cartproject.presentation.navigation.StudyRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +72,7 @@ internal sealed interface StudyUiState {
 
 /** Выполняет действия занятия через общий путь для кнопок и жестов. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
 internal class StudyViewModel(
     private val deckId: LocalDeckId,
     private val startStudy: StartStudy,
@@ -74,6 +80,21 @@ internal class StudyViewModel(
     observeSettings: ObserveSettings,
     observeGestures: ObserveStudyGestures,
 ) : ViewModel() {
+    @Inject
+    constructor(
+        state: SavedStateHandle,
+        startStudy: StartStudy,
+        gradeCard: GradeCard,
+        observeSettings: ObserveSettings,
+        observeGestures: ObserveStudyGestures,
+    ) : this(
+        LocalDeckId(state.toRoute<StudyRoute>().deckId),
+        startStudy,
+        gradeCard,
+        observeSettings,
+        observeGestures,
+    )
+
     private val state = MutableStateFlow<StudyUiState>(StudyUiState.Loading)
     val uiState = state.asStateFlow()
     private val foreground = MutableStateFlow(false)

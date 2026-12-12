@@ -17,6 +17,10 @@ import com.example.cartproject.domain.decks.SaveOwnCard
 import com.example.cartproject.domain.decks.SaveOwnDeck
 import com.example.cartproject.domain.flatMap
 import com.example.cartproject.domain.map
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,13 +75,19 @@ internal sealed interface EditorUiState {
 }
 
 /** Хранит черновик редактора и запускает локальные операции записи. */
-internal class MaterialEditorViewModel(
-    val target: EditorTarget,
+@HiltViewModel(assistedFactory = MaterialEditorViewModel.Factory::class)
+internal class MaterialEditorViewModel @AssistedInject constructor(
+    @Assisted val target: EditorTarget,
     private val readDeck: ReadDeck,
     private val saveOwnDeck: SaveOwnDeck,
     private val saveOwnCard: SaveOwnCard,
     private val deleteOwnMaterial: DeleteOwnMaterial,
 ) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(target: EditorTarget): MaterialEditorViewModel
+    }
+
     private val deckId = when (target) {
         is EditorTarget.Deck -> target.id
         is EditorTarget.Card -> target.deckId

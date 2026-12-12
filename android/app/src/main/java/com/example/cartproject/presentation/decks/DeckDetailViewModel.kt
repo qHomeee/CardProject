@@ -12,6 +12,10 @@ import com.example.cartproject.domain.decks.ReadDeck
 import com.example.cartproject.domain.decks.RemoveDownloadedDeck
 import com.example.cartproject.domain.map
 import com.example.cartproject.presentation.components.DeckCardOrigin
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -67,12 +71,18 @@ internal data class DeckDetailUiState(
 )
 
 /** Читает один выбранный набор и выполняет операции с его локальной копией. */
-internal class DeckDetailViewModel(
-    private val source: DeckSource,
+@HiltViewModel(assistedFactory = DeckDetailViewModel.Factory::class)
+internal class DeckDetailViewModel @AssistedInject constructor(
+    @Assisted private val source: DeckSource,
     private val readDeck: ReadDeck,
     private val downloadDeck: DownloadDeck,
     private val removeDownload: RemoveDownloadedDeck,
 ) : ViewModel() {
+    @AssistedFactory
+    interface Factory {
+        fun create(source: DeckSource): DeckDetailViewModel
+    }
+
     private val state = MutableStateFlow(DeckDetailUiState())
     val uiState = state.asStateFlow()
     private var readJob: Job? = null

@@ -1,5 +1,7 @@
 package com.example.cartproject.data.catalog
 
+import com.example.cartproject.data.api.KtorZapomniApi
+import com.example.cartproject.data.api.configureZapomniHttp
 import com.example.cartproject.domain.AppError
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.CatalogDeckId
@@ -215,14 +217,14 @@ class RemoteCatalogReaderTest {
         check: suspend (RemoteCatalogReader) -> Unit,
     ) {
         val client = HttpClient(MockEngine) {
-            configureCatalogHttp()
+            configureZapomniHttp()
             engine {
                 dispatcher = StandardTestDispatcher(testScheduler)
                 addHandler(handler)
             }
         }
         try {
-            check(RemoteCatalogReader(client, origin))
+            check(RemoteCatalogReader(KtorZapomniApi(client, origin)))
         } finally {
             client.close()
         }

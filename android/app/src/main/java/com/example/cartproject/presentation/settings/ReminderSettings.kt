@@ -39,12 +39,10 @@ import com.example.cartproject.presentation.components.ZapomniButton
 import com.example.cartproject.presentation.components.ZapomniSwitch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import org.koin.compose.viewmodel.koinViewModel
 
 /** Раздел настроек повторения с системным запросом разрешения. */
 @Composable
-internal fun ReminderSettings() {
-    val viewModel = koinViewModel<ReminderSettingsViewModel>()
+internal fun ReminderSettings(viewModel: ReminderSettingsViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var askingPermission by rememberSaveable { mutableStateOf(false) }

@@ -8,6 +8,8 @@ import com.example.cartproject.domain.settings.SetStudyGestures
 import com.example.cartproject.domain.settings.SetThemePreference
 import com.example.cartproject.domain.settings.ThemePreference
 import com.example.cartproject.domain.settings.UserSettings
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +25,8 @@ internal data class SettingsUiState(
 )
 
 /** Наблюдает настройки и меняет отдельные предпочтения. */
-internal class SettingsViewModel(
+@HiltViewModel
+internal class SettingsViewModel @Inject constructor(
     private val observe: ObserveSettings,
     private val setGestures: SetStudyGestures,
     private val setTheme: SetThemePreference,

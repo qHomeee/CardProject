@@ -21,18 +21,42 @@ import com.example.cartproject.domain.decks.DeleteOwnMaterial
 import com.example.cartproject.domain.decks.LocalDeckStore
 import com.example.cartproject.domain.decks.SaveOwnCard
 import com.example.cartproject.domain.decks.SaveOwnDeck
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.core.context.GlobalContext
 
 @RunWith(AndroidJUnit4::class)
+@HiltAndroidTest
 class MaterialEditorActivityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @Inject
+    lateinit var store: LocalDeckStore
+
+    @Inject
+    lateinit var remove: DeleteOwnMaterial
+
+    @Inject
+    lateinit var saveDeck: SaveOwnDeck
+
+    @Inject
+    lateinit var saveCard: SaveOwnCard
+
+    @Before
+    fun inject() {
+        hilt.inject()
+    }
+
+    @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -60,8 +84,6 @@ class MaterialEditorActivityTest {
             waitForText("Траектория движения тела.")
             waitForText("Карточек: 1")
         } finally {
-            val store = GlobalContext.get().get<LocalDeckStore>()
-            val remove = GlobalContext.get().get<DeleteOwnMaterial>()
             runBlocking {
                 val list = (store.observeDecks().first() as Outcome.Success).value
                 list.firstOrNull { it.title == title }?.let { remove.deck(it.id) }
@@ -71,11 +93,6 @@ class MaterialEditorActivityTest {
 
     @Test
     fun editsOwnMaterialAndConfirmsDeletionOfCardAndDeck() {
-        val services = GlobalContext.get()
-        val saveDeck = services.get<SaveOwnDeck>()
-        val saveCard = services.get<SaveOwnCard>()
-        val remove = services.get<DeleteOwnMaterial>()
-        val store = services.get<LocalDeckStore>()
         val title = uniqueTitle()
         val updatedTitle = "$title новая версия"
         val question = "Что такое черновик?"

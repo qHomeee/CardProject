@@ -15,29 +15,52 @@ import com.example.cartproject.domain.decks.SaveOwnDeck
 import com.example.cartproject.domain.settings.ObserveSettings
 import com.example.cartproject.domain.settings.SetStudyGestures
 import com.example.cartproject.domain.study.ReviewStore
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.core.context.GlobalContext
 
 @RunWith(AndroidJUnit4::class)
+@HiltAndroidTest
 class OfflineStudyActivityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @Inject
+    lateinit var saveDeck: SaveOwnDeck
+
+    @Inject
+    lateinit var saveCard: SaveOwnCard
+
+    @Inject
+    lateinit var delete: DeleteOwnMaterial
+
+    @Inject
+    lateinit var reviews: ReviewStore
+
+    @Inject
+    lateinit var setGestures: SetStudyGestures
+
+    @Inject
+    lateinit var settings: ObserveSettings
+
+    @Before
+    fun inject() {
+        hilt.inject()
+    }
+
+    @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun keepsOpenAnswerOnActivityRecreationAndCompletesWithButtons() {
-        val services = GlobalContext.get()
-        val saveDeck = services.get<SaveOwnDeck>()
-        val saveCard = services.get<SaveOwnCard>()
-        val delete = services.get<DeleteOwnMaterial>()
-        val reviews = services.get<ReviewStore>()
-        val setGestures = services.get<SetStudyGestures>()
-        val settings = services.get<ObserveSettings>()
         val previous = runBlocking { (settings().first() as Outcome.Success).value.gesturesEnabled }
         val title = "Занятие ${UUID.randomUUID().toString().take(8)}"
         val deck = runBlocking { (saveDeck(null, title, "") as Outcome.Success).value }

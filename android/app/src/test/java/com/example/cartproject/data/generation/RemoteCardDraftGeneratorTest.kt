@@ -1,6 +1,7 @@
 package com.example.cartproject.data.generation
 
-import com.example.cartproject.data.catalog.configureCatalogHttp
+import com.example.cartproject.data.api.KtorZapomniApi
+import com.example.cartproject.data.api.configureZapomniHttp
 import com.example.cartproject.domain.AppError
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.CardText
@@ -45,10 +46,10 @@ class RemoteCardDraftGeneratorTest {
                 headers = jsonHeaders,
             )
         }
-        HttpClient(engine) { configureCatalogHttp() }.use { client ->
+        HttpClient(engine) { configureZapomniHttp() }.use { client ->
             assertEquals(
                 Outcome.Success(listOf(CardText("Когда замерзает вода?", "0 °C"))),
-                RemoteCardDraftGenerator(client, origin).generate(note),
+                RemoteCardDraftGenerator(KtorZapomniApi(client, origin)).generate(note),
             )
         }
     }
@@ -65,10 +66,10 @@ class RemoteCardDraftGeneratorTest {
         )
         for ((status, body, error) in cases) {
             val engine = MockEngine { respond(body, status, jsonHeaders) }
-            HttpClient(engine) { configureCatalogHttp() }.use { client ->
+            HttpClient(engine) { configureZapomniHttp() }.use { client ->
                 assertEquals(
                     Outcome.Failure(error),
-                    RemoteCardDraftGenerator(client, origin).generate(note),
+                    RemoteCardDraftGenerator(KtorZapomniApi(client, origin)).generate(note),
                 )
             }
         }

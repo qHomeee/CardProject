@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -19,16 +20,21 @@ import com.example.cartproject.presentation.catalog.CatalogViewModel
 import com.example.cartproject.presentation.decks.MyDecksViewModel
 import com.example.cartproject.presentation.navigation.ZapomniApp
 import com.example.cartproject.presentation.theme.ZapomniTheme
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
-import org.koin.android.ext.android.inject
-import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /** Открывает стартовый экран приложения. */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    private val catalogViewModel: CatalogViewModel by viewModel()
-    private val myDecksViewModel: MyDecksViewModel by viewModel()
-    private val observeSettings: ObserveSettings by inject()
-    private val reminders: StudyReminderController by inject()
+    private val catalogViewModel: CatalogViewModel by viewModels()
+    private val myDecksViewModel: MyDecksViewModel by viewModels()
+
+    @Inject
+    lateinit var observeSettings: ObserveSettings
+
+    @Inject
+    internal lateinit var reminders: StudyReminderController
 
     override fun onResume() {
         super.onResume()

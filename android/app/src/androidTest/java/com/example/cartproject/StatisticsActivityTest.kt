@@ -17,27 +17,48 @@ import com.example.cartproject.domain.study.ReviewGrade
 import com.example.cartproject.domain.study.StartStudy
 import com.example.cartproject.domain.study.StudySessionId
 import com.example.cartproject.domain.study.StudyStart
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.core.context.GlobalContext
 
 /** Проверяет переход из «Моих наборов» к сохранённым оценкам. */
 @RunWith(AndroidJUnit4::class)
+@HiltAndroidTest
 class StatisticsActivityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @Inject
+    lateinit var saveDeck: SaveOwnDeck
+
+    @Inject
+    lateinit var saveCard: SaveOwnCard
+
+    @Inject
+    lateinit var startStudy: StartStudy
+
+    @Inject
+    lateinit var gradeCard: GradeCard
+
+    @Inject
+    lateinit var delete: DeleteOwnMaterial
+
+    @Before
+    fun inject() {
+        hilt.inject()
+    }
+
+    @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun opensHistoryAndShowsRussianPercentageAfterRecreation() {
-        val services = GlobalContext.get()
-        val saveDeck = services.get<SaveOwnDeck>()
-        val saveCard = services.get<SaveOwnCard>()
-        val startStudy = services.get<StartStudy>()
-        val gradeCard = services.get<GradeCard>()
-        val delete = services.get<DeleteOwnMaterial>()
         val id = runBlocking { (saveDeck(null, "История занятий", "") as Outcome.Success).value }
         try {
             runBlocking {

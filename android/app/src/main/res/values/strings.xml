@@ -59,7 +59,7 @@
     <string name="create_deck">Создать набор</string>
     <string name="editor_title">Редактор</string>
     <string name="generation_title">Карточки из конспекта</string>
-    <string name="generation_help">Конспект отправляется через сервер в OpenRouter. Проверьте вопросы и ответы перед сохранением.</string>
+    <string name="generation_help">Конспект отправляется через сервер в OVHcloud AI Endpoints. Проверьте вопросы и ответы перед сохранением.</string>
     <string name="generation_note">Конспект</string>
     <string name="generation_note_length">Введите от 20 до 4000 символов</string>
     <string name="generation_start">Предложить карточки</string>

@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cartproject.R
 import com.example.cartproject.domain.settings.ThemePreference
@@ -38,12 +39,13 @@ import com.example.cartproject.presentation.components.StatusMessage
 import com.example.cartproject.presentation.components.ZapomniButton
 import com.example.cartproject.presentation.components.ZapomniSwitch
 import com.example.cartproject.presentation.theme.ZapomniSize
-import org.koin.compose.viewmodel.koinViewModel
 
 /** Настройки внешнего вида, жестов и напоминаний. */
 @Composable
-internal fun SettingsScreen() {
-    val viewModel = koinViewModel<SettingsViewModel>()
+internal fun SettingsScreen(
+    viewModel: SettingsViewModel = hiltViewModel(),
+    reminders: ReminderSettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -85,7 +87,7 @@ internal fun SettingsScreen() {
                     action = StatusAction(stringResource(R.string.retry), viewModel::retryWrite),
                 )
             }
-            ReminderSettings()
+            ReminderSettings(reminders)
         }
     }
 }

@@ -44,6 +44,7 @@ internal class ReminderSettingsViewModel(
     private val update: UpdateSettings,
     private val restoreSchedule: suspend () -> Outcome<ReminderStatus>,
 ) : ViewModel() {
+    /** Подключает восстановление напоминаний через общий контроллер. */
     @Inject
     constructor(
         observe: ObserveSettings,

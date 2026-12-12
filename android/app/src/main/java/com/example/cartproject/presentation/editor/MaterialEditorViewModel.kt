@@ -83,8 +83,10 @@ internal class MaterialEditorViewModel @AssistedInject constructor(
     private val saveOwnCard: SaveOwnCard,
     private val deleteOwnMaterial: DeleteOwnMaterial,
 ) : ViewModel() {
+    /** Принимает цель из маршрута редактора, а сценарии получает через Hilt. */
     @AssistedFactory
     interface Factory {
+        /** Создаёт ViewModel для выбранного набора или карточки. */
         fun create(target: EditorTarget): MaterialEditorViewModel
     }
 

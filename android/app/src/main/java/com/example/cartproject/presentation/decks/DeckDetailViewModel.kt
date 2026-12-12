@@ -78,8 +78,10 @@ internal class DeckDetailViewModel @AssistedInject constructor(
     private val downloadDeck: DownloadDeck,
     private val removeDownload: RemoveDownloadedDeck,
 ) : ViewModel() {
+    /** Принимает источник набора из маршрута и получает остальные зависимости через Hilt. */
     @AssistedFactory
     interface Factory {
+        /** Создаёт ViewModel для просмотра выбранного набора. */
         fun create(source: DeckSource): DeckDetailViewModel
     }
 

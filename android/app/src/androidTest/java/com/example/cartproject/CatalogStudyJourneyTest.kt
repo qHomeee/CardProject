@@ -55,6 +55,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** Проверяет работу реальных экранов с тестовым каталогом и локальной базой. */
 @RunWith(AndroidJUnit4::class)
 @HiltAndroidTest
 @UninstallModules(CatalogModule::class, StorageModule::class)
@@ -179,6 +180,7 @@ class CatalogStudyJourneyTest {
         verifyPersistedHistory()
     }
 
+    /** Открывает генерацию из редактора и проверяет набор, в который попала карточка. */
     @Test
     fun opensDraftsFromTheEditorAndSavesToTheSelectedDeck() {
         val deck = runBlocking {
@@ -202,6 +204,7 @@ class CatalogStudyJourneyTest {
         assertEquals("0 °C", saved.answer)
     }
 
+    /** Закрывает и удаляет базу, выделенную для одного теста. */
     @After
     fun closeDatabase() {
         database.close()

@@ -80,6 +80,7 @@ internal class StudyViewModel(
     observeSettings: ObserveSettings,
     observeGestures: ObserveStudyGestures,
 ) : ViewModel() {
+    /** Получает идентификатор набора из аргументов маршрута занятия. */
     @Inject
     constructor(
         state: SavedStateHandle,

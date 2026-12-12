@@ -21,25 +21,30 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 internal object StorageModule {
+    /** Открывает общую файловую базу Room. */
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): ZapomniDatabase =
         openZapomniDatabase(context)
 
+    /** Подключает хранилище наборов и карточек к общей базе. */
     @Provides
     @Singleton
     fun provideLocalDeckStore(database: ZapomniDatabase): LocalDeckStore =
         RoomLocalDeckStore(database)
 
+    /** Подключает историю оценок и расписание повторений к общей базе. */
     @Provides
     @Singleton
     fun provideReviewStore(database: ZapomniDatabase): ReviewStore = RoomReviewStore(database)
 
+    /** Открывает DataStore настроек с контекстом приложения. */
     @Provides
     @Singleton
     fun provideDataStore(@ApplicationContext context: Context): DataStoreSettingsStore =
         openSettingsStore(context)
 
+    /** Предоставляет доменный интерфейс настроек для общего DataStore. */
     @Provides
     fun provideSettingsStore(store: DataStoreSettingsStore): SettingsStore = store
 }

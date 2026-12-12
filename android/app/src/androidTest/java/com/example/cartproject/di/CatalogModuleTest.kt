@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+/** Проверяет сетевые зависимости в графе Hilt. */
 @HiltAndroidTest
 class CatalogModuleTest {
     @get:Rule
@@ -39,6 +40,7 @@ class CatalogModuleTest {
     @Inject
     lateinit var generator: CardDraftGenerator
 
+    /** Проверяет сетевые привязки и повторное получение общих API и HTTP-клиента. */
     @Test
     fun providesRemoteApisAndASharedClient() {
         hilt.inject()

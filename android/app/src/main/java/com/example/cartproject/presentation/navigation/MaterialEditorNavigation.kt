@@ -35,6 +35,7 @@ internal data class EditDeckRoute(val deckId: Long)
 @Serializable
 internal data class CardEditorRoute(val deckId: Long, val cardId: Long = 0L)
 
+/** Маршрут подготовки черновиков для собственного набора. */
 @Serializable
 internal data class NoteDraftsRoute(val deckId: Long)
 

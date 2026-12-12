@@ -48,6 +48,7 @@ internal class NoteDraftsViewModel(
     private val generator: CardDraftGenerator,
     private val saveOwnCard: SaveOwnCard,
 ) : ViewModel() {
+    /** Получает идентификатор набора из аргументов экрана генерации. */
     @Inject
     constructor(
         state: SavedStateHandle,

@@ -22,7 +22,7 @@ from catalog.errors import (
     internal_error_handler,
     validation_error_handler,
 )
-from catalog.generation import GenerationLimit, OpenRouter
+from catalog.generation import GenerationLimit, OvhCardGenerator
 from catalog.generation import router as generation_router
 from catalog.routes import router
 
@@ -35,18 +35,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = database_engine()
     app.state.engine = engine
     app.state.editor_key = os.getenv("EDITOR_API_KEY")
-    key = os.getenv("OPENROUTER_API_KEY", "").strip()
-    app.state.generator = None
     app.state.generation_limit = GenerationLimit()
     try:
-        if key:
-            async with httpx2.AsyncClient(
-                headers={"Authorization": f"Bearer {key}", "X-Title": "Zapomni"},
-                timeout=httpx2.Timeout(20, connect=5),
-            ) as client:
-                app.state.generator = OpenRouter(client)
-                yield
-        else:
+        async with httpx2.AsyncClient(timeout=httpx2.Timeout(20, connect=5)) as client:
+            app.state.generator = OvhCardGenerator(client)
             yield
     finally:
         engine.dispose()

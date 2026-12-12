@@ -1,4 +1,4 @@
-"""Генерация черновиков карточек через OpenRouter."""
+"""Генерация черновиков карточек через OVHcloud AI Endpoints."""
 
 import asyncio
 from collections import deque
@@ -12,8 +12,8 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstr
 from catalog.errors import CatalogError
 from catalog.schemas import CardWrite, normalize_text
 
-MODEL = "openrouter/free"
-URL = "https://openrouter.ai/api/v1/chat/completions"
+MODEL = "Qwen3.8-27B"
+URL = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"
 MAX_CARDS = 5
 
 router = APIRouter(prefix="/api/v1", tags=["Карточки из конспекта"])
@@ -36,26 +36,26 @@ class GenerationResult(BaseModel):
 
 
 class GenerationLimit:
-    """Ограничивает частоту запросов к бесплатному маршруту в одном процессе."""
+    """Учитывает общую анонимную квоту OVHcloud на IP сервера и модель."""
 
     def __init__(self) -> None:
-        self.recent: deque[tuple[float, str]] = deque()
+        self.recent: deque[float] = deque()
 
-    def take(self, client: str) -> None:
+    def take(self) -> None:
         """Резервирует запрос или возвращает ошибку, пока квота занята."""
         now = monotonic()
-        while self.recent and self.recent[0][0] <= now - 60:
+        while self.recent and self.recent[0] <= now - 60:
             self.recent.popleft()
-        if len(self.recent) >= 12 or sum(host == client for _, host in self.recent) >= 4:
+        if len(self.recent) >= 2:
             raise busy()
-        self.recent.append((now, client))
+        self.recent.append(now)
 
 
 def busy() -> CatalogError:
     return CatalogError(429, "generation_busy", "Слишком много запросов. Попробуйте позже.")
 
 
-class OpenRouter:
+class OvhCardGenerator:
     """Получает карточки и проверяет текст, возвращённый моделью."""
 
     def __init__(self, client: httpx2.AsyncClient):
@@ -65,7 +65,6 @@ class OpenRouter:
         """Генерирует до пяти вопросов на основе конспекта."""
         payload = {
             "model": MODEL,
-            "provider": {"require_parameters": True},
             "response_format": {"type": "json_object"},
             "max_tokens": 1500,
             "messages": [
@@ -107,8 +106,6 @@ class OpenRouter:
 @router.post("/flashcards/generate", response_model=GenerationResult)
 async def generate_cards(body: GenerationRequest, request: Request) -> GenerationResult:
     """Принимает конспект и выдаёт предложения для локального набора."""
-    generator: OpenRouter | None = request.app.state.generator
-    if generator is None:
-        raise CatalogError(503, "generation_unavailable", "Генерация временно недоступна.")
-    request.app.state.generation_limit.take(request.client.host if request.client else "")
+    generator: OvhCardGenerator = request.app.state.generator
+    request.app.state.generation_limit.take()
     return await generator.generate(body.text)

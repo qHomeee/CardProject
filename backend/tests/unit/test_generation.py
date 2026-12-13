@@ -51,6 +51,25 @@ def test_upstream_errors_are_safe(status, code):
     assert "private" not in str(failed.value)
 
 
+def test_uses_another_ovh_model_when_the_primary_model_is_rate_limited():
+    models = []
+
+    def handle(request):
+        payload = json.loads(request.content)
+        models.append(payload["model"])
+        assert payload["messages"][-1] == {"role": "user", "content": NOTE}
+        assert payload["response_format"] == {"type": "json_object"}
+        if payload["model"] == "Qwen3.8-27B":
+            return httpx2.Response(429)
+        content = json.dumps({"cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}]})
+        return httpx2.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    assert call_model(handle).model_dump() == {
+        "cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}],
+    }
+    assert models == ["Qwen3.8-27B", "gpt-oss-20b"]
+
+
 def test_invalid_model_payload_is_rejected():
     with pytest.raises(CatalogError) as failed:
         call_model(lambda request: httpx2.Response(200, json={"choices": [{"message": {"content": "{}"}}]}))

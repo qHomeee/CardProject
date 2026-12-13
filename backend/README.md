@@ -21,7 +21,7 @@ uv run --locked uvicorn catalog.main:app --host 127.0.0.1 --port 8000
 
 FastAPI обращается к OVHcloud AI Endpoints в анонимном режиме. Для генерации требуется исходящий доступ по HTTPS к `oai.endpoints.kepler.ai.cloud.ovh.net`.
 
-Маршрут `POST /api/v1/flashcards/generate` принимает JSON с полем `text`. Допустимая длина после удаления внешних пробелов составляет 20–4000 символов. Модель `Qwen3.8-27B` возвращает до пяти черновиков. Android сохраняет выбранные карточки в локальной базе. [Модель OVHcloud](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/qwen-3-8-27b/).
+Маршрут `POST /api/v1/flashcards/generate` принимает JSON с полем `text`. Допустимая длина после удаления внешних пробелов составляет 20–4000 символов. Модель `Qwen3.8-27B` возвращает до пяти черновиков. Если OVHcloud отвечает 429 для этой модели, FastAPI один раз запрашивает черновики у `gpt-oss-20b`. Android сохраняет выбранные карточки в локальной базе. [Модель OVHcloud](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/qwen-3-8-27b/).
 
 Для генерации выделено до 20 секунд. Анонимная квота составляет два запроса в минуту на модель с IP-адреса сервера и делится между всеми пользователями. При превышении лимита сервер возвращает 429. При недоступности провайдера сервер возвращает 503 с кодом `generation_unavailable`. [Лимиты OVHcloud](https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-capabilities).
 

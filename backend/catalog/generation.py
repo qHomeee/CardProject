@@ -13,6 +13,7 @@ from catalog.errors import CatalogError
 from catalog.schemas import CardWrite, normalize_text
 
 MODEL = "Qwen3.8-27B"
+FALLBACK_MODEL = "gpt-oss-20b"
 URL = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"
 MAX_CARDS = 5
 
@@ -36,7 +37,7 @@ class GenerationResult(BaseModel):
 
 
 class GenerationLimit:
-    """Учитывает общую анонимную квоту OVHcloud на IP сервера и модель."""
+    """Ограничивает частоту запросов к генерации для всех клиентов FastAPI."""
 
     def __init__(self) -> None:
         self.recent: deque[float] = deque()
@@ -84,6 +85,8 @@ class OvhCardGenerator:
         try:
             async with asyncio.timeout(20):
                 response = await self.client.post(URL, json=payload)
+                if response.status_code == 429:
+                    response = await self.client.post(URL, json=payload | {"model": FALLBACK_MODEL})
         except (TimeoutError, httpx2.TimeoutException):
             raise CatalogError(504, "generation_timeout", "Модель не успела ответить.") from None
         except httpx2.HTTPError:

@@ -19,11 +19,13 @@ uv run --locked uvicorn catalog.main:app --host 127.0.0.1 --port 8000
 
 ## Карточки из конспекта
 
-FastAPI обращается к OVHcloud AI Endpoints в анонимном режиме. Для генерации требуется исходящий доступ по HTTPS к `oai.endpoints.kepler.ai.cloud.ovh.net`.
+FastAPI обменивает ключ авторизации GigaChat на токен. Создайте проект GigaChat API в Studio и скопируйте **Authorization Key** в переменную окружения `GIGACHAT_CREDENTIALS` серверного процесса. Для личного проекта используется `GIGACHAT_API_PERS`. Установка на VPS читает переменные из `/etc/zapomni/catalog.env`. [Подключение для физических лиц](https://developers.sber.ru/docs/ru/gigachat/individuals-quickstart).
 
-Маршрут `POST /api/v1/flashcards/generate` принимает JSON с полем `text`. Допустимая длина после удаления внешних пробелов составляет 20–4000 символов. Модель `Qwen3.8-27B` возвращает до пяти черновиков. Если OVHcloud отвечает 429 для этой модели, FastAPI один раз запрашивает черновики у `gpt-oss-20b`. Android сохраняет выбранные карточки в локальной базе. [Модель OVHcloud](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/qwen-3-8-27b/).
+Для OAuth нужен исходящий HTTPS к `ngw.devices.sberbank.ru:9443`, для генерации — к `api.giga.chat:443`. Если системное хранилище сервера не доверяет сертификатам НУЦ Минцифры, укажите PEM-файл с доверенным сертификатом в `GIGACHAT_CA_FILE`. [Сертификаты GigaChat](https://developers.sber.ru/docs/ru/gigachat/certificates).
 
-Для генерации выделено до 20 секунд. Анонимная квота составляет два запроса в минуту на модель с IP-адреса сервера и делится между всеми пользователями. При превышении лимита сервер возвращает 429. При недоступности провайдера сервер возвращает 503 с кодом `generation_unavailable`. [Лимиты OVHcloud](https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-capabilities).
+Маршрут `POST /api/v1/flashcards/generate` принимает JSON с полем `text` длиной 20–4000 символов после удаления внешних пробелов. GigaChat возвращает до пяти черновиков. Android сохраняет выбранные карточки в локальной базе.
+
+FastAPI ограничивает генерацию двумя запросами в минуту на весь сервер и даёт до 20 секунд на ответ. При превышении лимита сервер возвращает 429. Генерация без ключа отвечает кодом 503.
 
 ## Проверка
 

@@ -1,6 +1,7 @@
 """Точка входа FastAPI для каталога."""
 
 import os
+import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -22,7 +23,7 @@ from catalog.errors import (
     internal_error_handler,
     validation_error_handler,
 )
-from catalog.generation import GenerationLimit, OvhCardGenerator
+from catalog.generation import GenerationLimit, GigaChatCardGenerator
 from catalog.generation import router as generation_router
 from catalog.routes import router
 
@@ -36,9 +37,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.engine = engine
     app.state.editor_key = os.getenv("EDITOR_API_KEY")
     app.state.generation_limit = GenerationLimit()
+    app.state.generator = None
     try:
-        async with httpx2.AsyncClient(timeout=httpx2.Timeout(20, connect=5)) as client:
-            app.state.generator = OvhCardGenerator(client)
+        credentials = os.getenv("GIGACHAT_CREDENTIALS", "").strip()
+        if not credentials:
+            yield
+            return
+        verify: ssl.SSLContext | bool = True
+        if ca_file := os.getenv("GIGACHAT_CA_FILE"):
+            verify = ssl.create_default_context()
+            verify.load_verify_locations(cafile=ca_file)
+        async with httpx2.AsyncClient(verify=verify, timeout=httpx2.Timeout(20, connect=5)) as client:
+            app.state.generator = GigaChatCardGenerator(client, credentials)
             yield
     finally:
         engine.dispose()

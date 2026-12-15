@@ -182,7 +182,7 @@ paths:
       operationId: generateCards
       tags: [Карточки из конспекта]
       summary: Предложить до пяти черновиков карточек
-      description: Передаёт конспект в OVHcloud AI Endpoints. Черновики возвращаются клиенту без записи в базу.
+      description: Передаёт конспект в GigaChat. Черновики возвращаются клиенту без записи в базу.
       requestBody:
         required: true
         content:

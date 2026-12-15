@@ -1,12 +1,13 @@
 import asyncio
 import json
+from uuid import UUID
 
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
 from catalog.errors import CatalogError
-from catalog.generation import GenerationLimit, GenerationResult, OvhCardGenerator
+from catalog.generation import CHAT_URL, OAUTH_URL, GenerationLimit, GenerationResult, GigaChatCardGenerator
 from catalog.main import create_app
 
 NOTE = "Вода замерзает при 0 °C и кипит при 100 °C при нормальном давлении."
@@ -14,22 +15,26 @@ NOTE = "Вода замерзает при 0 °C и кипит при 100 °C п
 
 def call_model(handler):
     async def generate():
-        transport = httpx2.MockTransport(handler)
+        def dispatch(request):
+            if str(request.url) == OAUTH_URL:
+                return httpx2.Response(200, json={"access_token": "access"})
+            return handler(request)
+
+        transport = httpx2.MockTransport(dispatch)
         async with httpx2.AsyncClient(transport=transport) as client:
-            return await OvhCardGenerator(client).generate(NOTE)
+            generator = GigaChatCardGenerator(client, "test-credentials")
+            return (await generator.generate(NOTE)).model_dump()
 
     return asyncio.run(generate())
 
 
-def test_uses_anonymous_ovh_model_and_deduplicates_trimmed_cards():
+def test_sends_bearer_token_and_deduplicates_trimmed_cards():
     def handle(request):
         payload = json.loads(request.content)
-        assert str(request.url) == "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"
-        assert "Authorization" not in request.headers
-        assert "provider" not in payload
-        assert payload["model"] == "Qwen3.8-27B"
+        assert str(request.url) == CHAT_URL
+        assert request.headers["Authorization"] == "Bearer access"
+        assert payload["model"] == "GigaChat"
         assert payload["messages"][-1] == {"role": "user", "content": NOTE}
-        assert payload["response_format"] == {"type": "json_object"}
         content = json.dumps({
             "cards": [
                 {"question": " Когда вода замерзает? ", "answer": " 0 °C "},
@@ -38,7 +43,7 @@ def test_uses_anonymous_ovh_model_and_deduplicates_trimmed_cards():
         })
         return httpx2.Response(200, json={"choices": [{"message": {"content": content}}]})
 
-    assert call_model(handle).model_dump() == {
+    assert call_model(handle) == {
         "cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}],
     }
 
@@ -51,23 +56,33 @@ def test_upstream_errors_are_safe(status, code):
     assert "private" not in str(failed.value)
 
 
-def test_uses_another_ovh_model_when_the_primary_model_is_rate_limited():
-    models = []
+def test_reuses_token_and_refreshes_once_when_gigachat_rejects_it():
+    issued = []
+    seen = []
 
     def handle(request):
-        payload = json.loads(request.content)
-        models.append(payload["model"])
-        assert payload["messages"][-1] == {"role": "user", "content": NOTE}
-        assert payload["response_format"] == {"type": "json_object"}
-        if payload["model"] == "Qwen3.8-27B":
-            return httpx2.Response(429)
-        content = json.dumps({"cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}]})
-        return httpx2.Response(200, json={"choices": [{"message": {"content": content}}]})
+        if str(request.url) == OAUTH_URL:
+            assert request.headers["Authorization"] == "Basic test-credentials"
+            assert UUID(request.headers["RqUID"]).version == 4
+            assert request.content == b"scope=GIGACHAT_API_PERS"
+            token = f"token-{len(issued) + 1}"
+            issued.append(token)
+            return httpx2.Response(200, json={"access_token": token})
 
-    assert call_model(handle).model_dump() == {
-        "cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}],
-    }
-    assert models == ["Qwen3.8-27B", "gpt-oss-20b"]
+        seen.append(request.headers["Authorization"])
+        if len(seen) == 2:
+            return httpx2.Response(401)
+        return httpx2.Response(200, json={"choices": [{"message": {"content": "```json\n{\"cards\":[]}\n```"}}]})
+
+    async def run():
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(handle)) as client:
+            generator = GigaChatCardGenerator(client, "test-credentials")
+            assert (await generator.generate(NOTE)).cards == []
+            assert (await generator.generate(NOTE)).cards == []
+
+    asyncio.run(run())
+    assert issued == ["token-1", "token-2"]
+    assert seen == ["Bearer token-1", "Bearer token-1", "Bearer token-2"]
 
 
 def test_invalid_model_payload_is_rejected():
@@ -89,13 +104,15 @@ def test_model_quota_is_shared_and_expires(monkeypatch):
     limit.take()
 
 
-def test_route_validates_text_and_generates_without_api_key(monkeypatch):
+def test_route_validates_text_and_uses_configured_generator(monkeypatch):
     async def generate(self, text):
         assert text == NOTE
         return GenerationResult.model_validate({"cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}]})
 
-    monkeypatch.setattr(OvhCardGenerator, "generate", generate)
+    monkeypatch.setattr(GigaChatCardGenerator, "generate", generate)
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://test@localhost/test")
+    monkeypatch.setenv("GIGACHAT_CREDENTIALS", "test-credentials")
+    monkeypatch.delenv("GIGACHAT_CA_FILE", raising=False)
     with TestClient(create_app()) as client:
         route = "/api/v1/flashcards/generate"
         invalid = client.post(route, json={"text": "коротко"})
@@ -105,3 +122,12 @@ def test_route_validates_text_and_generates_without_api_key(monkeypatch):
         assert generated.json() == {"cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}]}
         assert client.post(route, json={"text": NOTE}).status_code == 200
         assert client.post(route, json={"text": NOTE}).status_code == 429
+
+
+def test_route_stays_available_without_credentials(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://test@localhost/test")
+    monkeypatch.delenv("GIGACHAT_CREDENTIALS", raising=False)
+    with TestClient(create_app()) as client:
+        response = client.post("/api/v1/flashcards/generate", json={"text": NOTE})
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "generation_unavailable"

@@ -21,6 +21,7 @@ import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.CardDraftGenerator
 import com.example.cartproject.domain.decks.CardText
 import com.example.cartproject.domain.decks.DeckText
+import com.example.cartproject.domain.decks.GenerationMode
 import com.example.cartproject.domain.decks.SaveOwnCard
 import com.example.cartproject.presentation.theme.ZapomniTheme
 import kotlinx.coroutines.cancel
@@ -43,8 +44,9 @@ class NoteDraftsScreenTest {
             (store.saveOwnDeck(null, DeckText("Физика", "")) as Outcome.Success).value
         }
         var requests = 0
-        val generator = CardDraftGenerator { text ->
+        val generator = CardDraftGenerator { text, mode ->
             assertEquals(note, text)
+            assertEquals(GenerationMode.Notes, mode)
             requests++
             if (requests == 1) {
                 Outcome.Failure(AppError.Network)
@@ -57,6 +59,7 @@ class NoteDraftsScreenTest {
             rule.setContent {
                 ZapomniTheme { NoteDraftsScreen(model, model.uiState.collectAsState().value) {} }
             }
+            tap("По конспекту")
             val noteField = rule.onNodeWithContentDescription("Конспект")
             noteField.performTextReplacement(note)
             closeSoftKeyboard()

@@ -1,5 +1,6 @@
 package com.example.cartproject.data.api
 
+import com.example.cartproject.domain.decks.GenerationMode
 import io.ktor.client.statement.HttpResponse
 import java.util.UUID
 
@@ -11,6 +12,6 @@ internal interface ZapomniApi {
     /** Запрашивает набор с карточками по идентификатору каталога. */
     suspend fun getDeck(id: UUID): HttpResponse
 
-    /** Отправляет конспект в FastAPI для подготовки черновиков. */
-    suspend fun generateCardDrafts(note: String): HttpResponse
+    /** Отправляет тему или конспект в FastAPI для подготовки черновиков. */
+    suspend fun generateCardDrafts(text: String, mode: GenerationMode): HttpResponse
 }

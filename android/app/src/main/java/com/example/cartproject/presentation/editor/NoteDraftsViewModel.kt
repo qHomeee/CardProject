@@ -7,9 +7,8 @@ import androidx.navigation.toRoute
 import com.example.cartproject.domain.AppError
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.CardDraftGenerator
+import com.example.cartproject.domain.decks.GenerationMode
 import com.example.cartproject.domain.decks.LocalDeckId
-import com.example.cartproject.domain.decks.MAX_GENERATION_NOTE_LENGTH
-import com.example.cartproject.domain.decks.MIN_GENERATION_NOTE_LENGTH
 import com.example.cartproject.domain.decks.MaterialField
 import com.example.cartproject.domain.decks.MaterialIssue
 import com.example.cartproject.domain.decks.SaveOwnCard
@@ -29,10 +28,11 @@ internal data class EditableDraft(
     val saveFailed: Boolean = false,
 )
 
-/** Состояние конспекта, запроса и предложенных карточек. */
+/** Состояние исходного текста, запроса и предложенных карточек. */
 internal data class NoteDraftsState(
-    val note: String = "",
-    val invalidNote: Boolean = false,
+    val text: String = "",
+    val mode: GenerationMode = GenerationMode.Topic,
+    val invalidText: Boolean = false,
     val generationError: AppError? = null,
     val generating: Boolean = false,
     val drafts: List<EditableDraft>? = null,
@@ -59,34 +59,42 @@ internal class NoteDraftsViewModel(
     private val state = MutableStateFlow(NoteDraftsState())
     val uiState = state.asStateFlow()
 
-    /** Меняет конспект между запросами. */
-    fun updateNote(note: String) {
+    /** Меняет исходный текст между запросами. */
+    fun updateText(text: String) {
         val current = state.value
-        if (!current.busy) state.value = current.copy(note = note, invalidNote = false)
+        if (!current.busy) state.value = current.copy(text = text, invalidText = false)
+    }
+
+    /** Переключает тип исходного текста, сохраняя введённое содержимое. */
+    fun changeMode(mode: GenerationMode) {
+        val current = state.value
+        if (!current.busy && current.mode != mode) {
+            state.value = current.copy(mode = mode, invalidText = false, generationError = null)
+        }
     }
 
     /** Проверяет длину и запрашивает новые черновики. */
     fun generate() {
         val current = state.value
         if (current.busy) return
-        val note = current.note.trim()
-        if (note.codePointCount(0, note.length) !in
-            MIN_GENERATION_NOTE_LENGTH..MAX_GENERATION_NOTE_LENGTH
+        val text = current.text.trim()
+        if (text.codePointCount(0, text.length) !in
+            current.mode.minLength..current.mode.maxLength
         ) {
-            state.value = current.copy(invalidNote = true)
+            state.value = current.copy(invalidText = true)
             return
         }
         state.value = current.copy(generating = true, generationError = null)
         viewModelScope.launch {
-            val result = generator.generate(note)
+            val result = generator.generate(text, current.mode)
             state.value = when (result) {
                 is Outcome.Success -> current.copy(
-                    invalidNote = false,
+                    invalidText = false,
                     generationError = null,
                     drafts = result.value.map { EditableDraft(it.question, it.answer) },
                 )
                 is Outcome.Failure -> current.copy(
-                    invalidNote = false,
+                    invalidText = false,
                     generationError = result.error,
                 )
             }

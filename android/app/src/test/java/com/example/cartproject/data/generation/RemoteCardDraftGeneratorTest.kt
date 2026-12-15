@@ -5,6 +5,7 @@ import com.example.cartproject.data.api.configureZapomniHttp
 import com.example.cartproject.domain.AppError
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.CardText
+import com.example.cartproject.domain.decks.GenerationMode
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -41,6 +42,10 @@ class RemoteCardDraftGeneratorTest {
                 note,
                 Json.parseToJsonElement(body).jsonObject["text"]?.jsonPrimitive?.content,
             )
+            assertEquals(
+                "notes",
+                Json.parseToJsonElement(body).jsonObject["mode"]?.jsonPrimitive?.content,
+            )
             respond(
                 """{"cards":[{"question":" Когда замерзает вода? ","answer":" 0 °C "}]}""",
                 headers = jsonHeaders,
@@ -49,7 +54,9 @@ class RemoteCardDraftGeneratorTest {
         HttpClient(engine) { configureZapomniHttp() }.use { client ->
             assertEquals(
                 Outcome.Success(listOf(CardText("Когда замерзает вода?", "0 °C"))),
-                RemoteCardDraftGenerator(KtorZapomniApi(client, origin)).generate(note),
+                RemoteCardDraftGenerator(
+                    KtorZapomniApi(client, origin),
+                ).generate(note, GenerationMode.Notes),
             )
         }
     }
@@ -69,7 +76,9 @@ class RemoteCardDraftGeneratorTest {
             HttpClient(engine) { configureZapomniHttp() }.use { client ->
                 assertEquals(
                     Outcome.Failure(error),
-                    RemoteCardDraftGenerator(KtorZapomniApi(client, origin)).generate(note),
+                    RemoteCardDraftGenerator(
+                        KtorZapomniApi(client, origin),
+                    ).generate(note, GenerationMode.Notes),
                 )
             }
         }

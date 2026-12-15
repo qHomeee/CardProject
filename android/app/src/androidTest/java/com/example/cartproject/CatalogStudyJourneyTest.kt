@@ -33,6 +33,7 @@ import com.example.cartproject.domain.decks.CatalogDeckId
 import com.example.cartproject.domain.decks.CatalogDeckSummary
 import com.example.cartproject.domain.decks.CatalogReader
 import com.example.cartproject.domain.decks.DeckText
+import com.example.cartproject.domain.decks.GenerationMode
 import com.example.cartproject.domain.decks.LocalDeckStore
 import com.example.cartproject.domain.settings.SettingsStore
 import com.example.cartproject.domain.study.ReadStatistics
@@ -91,7 +92,9 @@ class CatalogStudyJourneyTest {
 
     @BindValue
     @JvmField
-    val generator = CardDraftGenerator {
+    val generator = CardDraftGenerator { text, mode ->
+        assertEquals("Физика", text)
+        assertEquals(GenerationMode.Topic, mode)
         Outcome.Success(listOf(CardText("Когда вода замерзает?", "0 °C")))
     }
 
@@ -190,10 +193,8 @@ class CatalogStudyJourneyTest {
             rule.onNode(hasText("Мои наборы") and isSelectable()).performClick()
             tap("Физика")
             tap("Редактировать")
-            tap("Карточки из конспекта")
-            rule.onNodeWithContentDescription("Конспект").performTextReplacement(
-                "Вода замерзает при 0 °C при нормальном давлении.",
-            )
+            tap("Карточки с ИИ")
+            rule.onNodeWithContentDescription("Тема").performTextReplacement("Физика")
             closeSoftKeyboard()
             tap("Предложить карточки")
             tap("Сохранить карточку")

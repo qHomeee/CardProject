@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.cartproject.R
 import com.example.cartproject.domain.AppError
+import com.example.cartproject.domain.decks.GenerationMode
 import com.example.cartproject.domain.decks.MaterialField
 import com.example.cartproject.presentation.components.StatusKind
 import com.example.cartproject.presentation.components.StatusMessage
@@ -30,7 +34,7 @@ import com.example.cartproject.presentation.components.ZapomniTextField
 import com.example.cartproject.presentation.theme.ZapomniSize
 import com.example.cartproject.presentation.theme.ZapomniTheme
 
-/** Показывает конспект и редактируемые предложения для своего набора. */
+/** Показывает тему или конспект и редактируемые предложения для своего набора. */
 @Composable
 internal fun NoteDraftsScreen(
     viewModel: NoteDraftsViewModel,
@@ -38,6 +42,7 @@ internal fun NoteDraftsScreen(
     onBack: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
+    val isTopic = state.mode == GenerationMode.Topic
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
             SubscreenTopBar(R.string.generation_title, onBack)
@@ -54,19 +59,51 @@ internal fun NoteDraftsScreen(
                     )
                 }
                 item {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        GenerationMode.entries.forEachIndexed { index, mode ->
+                            SegmentedButton(
+                                selected = state.mode == mode,
+                                onClick = { viewModel.changeMode(mode) },
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index,
+                                    GenerationMode.entries.size,
+                                ),
+                                enabled = !state.busy,
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (mode ==
+                                            GenerationMode.Topic
+                                        ) {
+                                            R.string.generation_from_topic
+                                        } else {
+                                            R.string.generation_from_notes
+                                        },
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
                     ZapomniTextField(
-                        value = state.note,
-                        onValueChange = viewModel::updateNote,
-                        label = stringResource(R.string.generation_note),
-                        errorMessage = if (state.invalidNote) {
-                            stringResource(
-                                R.string.generation_note_length,
-                            )
+                        value = state.text,
+                        onValueChange = viewModel::updateText,
+                        label = stringResource(
+                            if (isTopic) R.string.generation_topic else R.string.generation_note,
+                        ),
+                        errorMessage = if (state.invalidText) {
+                            val message = if (isTopic) {
+                                R.string.generation_topic_length
+                            } else {
+                                R.string.generation_note_length
+                            }
+                            stringResource(message)
                         } else {
                             null
                         },
                         enabled = !state.busy,
-                        singleLine = false,
+                        singleLine = isTopic,
                     )
                 }
                 item {

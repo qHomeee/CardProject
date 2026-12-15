@@ -1,5 +1,6 @@
 package com.example.cartproject.data.api
 
+import com.example.cartproject.domain.decks.GenerationMode
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.accept
@@ -34,16 +35,17 @@ internal class KtorZapomniApi @Inject constructor(
         accept(ContentType.Application.Json)
     }
 
-    override suspend fun generateCardDrafts(note: String): HttpResponse = client.post(origin) {
-        url { appendPathSegments("api", "v1", "flashcards", "generate") }
-        timeout {
-            requestTimeoutMillis = 26_000
-            socketTimeoutMillis = 25_000
+    override suspend fun generateCardDrafts(text: String, mode: GenerationMode): HttpResponse =
+        client.post(origin) {
+            url { appendPathSegments("api", "v1", "flashcards", "generate") }
+            timeout {
+                requestTimeoutMillis = 26_000
+                socketTimeoutMillis = 25_000
+            }
+            contentType(ContentType.Application.Json)
+            setBody(GenerationRequest(text, mode.name.lowercase()))
         }
-        contentType(ContentType.Application.Json)
-        setBody(GenerationRequest(note))
-    }
 }
 
 @Serializable
-private data class GenerationRequest(val text: String)
+private data class GenerationRequest(val text: String, val mode: String)

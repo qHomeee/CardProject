@@ -13,7 +13,7 @@ from catalog.main import create_app
 NOTE = "Вода замерзает при 0 °C и кипит при 100 °C при нормальном давлении."
 
 
-def call_model(handler):
+def call_model(handler, *, text=NOTE, mode="notes"):
     async def generate():
         def dispatch(request):
             if str(request.url) == OAUTH_URL:
@@ -23,7 +23,7 @@ def call_model(handler):
         transport = httpx2.MockTransport(dispatch)
         async with httpx2.AsyncClient(transport=transport) as client:
             generator = GigaChatCardGenerator(client, "test-credentials")
-            return (await generator.generate(NOTE)).model_dump()
+            return (await generator.generate(text, mode)).model_dump()
 
     return asyncio.run(generate())
 
@@ -33,7 +33,7 @@ def test_sends_bearer_token_and_deduplicates_trimmed_cards():
         payload = json.loads(request.content)
         assert str(request.url) == CHAT_URL
         assert request.headers["Authorization"] == "Bearer access"
-        assert payload["model"] == "GigaChat"
+        assert payload["model"] == "GigaChat-2"
         assert payload["messages"][-1] == {"role": "user", "content": NOTE}
         content = json.dumps({
             "cards": [
@@ -72,7 +72,8 @@ def test_reuses_token_and_refreshes_once_when_gigachat_rejects_it():
         seen.append(request.headers["Authorization"])
         if len(seen) == 2:
             return httpx2.Response(401)
-        return httpx2.Response(200, json={"choices": [{"message": {"content": "```json\n{\"cards\":[]}\n```"}}]})
+        content = 'Результат:\n```json\n{"cards":[]}\n```'
+        return httpx2.Response(200, json={"choices": [{"message": {"content": content}}]})
 
     async def run():
         async with httpx2.AsyncClient(transport=httpx2.MockTransport(handle)) as client:
@@ -91,6 +92,16 @@ def test_invalid_model_payload_is_rejected():
     assert failed.value.code == "generation_invalid"
 
 
+def test_short_topic_asks_for_facts_on_the_topic():
+    def handle(request):
+        messages = json.loads(request.content)["messages"]
+        assert messages[-1] == {"role": "user", "content": "Физика"}
+        assert "по указанной теме" in messages[0]["content"]
+        return httpx2.Response(200, json={"choices": [{"message": {"content": '{"cards":[]}'}}]})
+
+    assert call_model(handle, text="Физика", mode="topic") == {"cards": []}
+
+
 def test_model_quota_is_shared_and_expires(monkeypatch):
     now = 100.0
     monkeypatch.setattr("catalog.generation.monotonic", lambda: now)
@@ -105,8 +116,8 @@ def test_model_quota_is_shared_and_expires(monkeypatch):
 
 
 def test_route_validates_text_and_uses_configured_generator(monkeypatch):
-    async def generate(self, text):
-        assert text == NOTE
+    async def generate(self, text, mode):
+        assert (text, mode) in [(NOTE, "notes"), ("Физика", "topic")]
         return GenerationResult.model_validate({"cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}]})
 
     monkeypatch.setattr(GigaChatCardGenerator, "generate", generate)
@@ -117,10 +128,12 @@ def test_route_validates_text_and_uses_configured_generator(monkeypatch):
         route = "/api/v1/flashcards/generate"
         invalid = client.post(route, json={"text": "коротко"})
         assert invalid.status_code == 422
+        assert client.post(route, json={"mode": "topic", "text": "я" * 161}).status_code == 422
+        assert client.post(route, json={"mode": "notes", "text": "я" * 12001}).status_code == 422
         generated = client.post(route, json={"text": f" {NOTE} "})
         assert generated.status_code == 200
         assert generated.json() == {"cards": [{"question": "Когда вода замерзает?", "answer": "0 °C"}]}
-        assert client.post(route, json={"text": NOTE}).status_code == 200
+        assert client.post(route, json={"mode": "topic", "text": " Физика "}).status_code == 200
         assert client.post(route, json={"text": NOTE}).status_code == 429
 
 

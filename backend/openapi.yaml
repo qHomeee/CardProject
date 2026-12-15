@@ -180,21 +180,34 @@ paths:
   /api/v1/flashcards/generate:
     post:
       operationId: generateCards
-      tags: [Карточки из конспекта]
+      tags: [Карточки с ИИ]
       summary: Предложить до пяти черновиков карточек
-      description: Передаёт конспект в GigaChat. Черновики возвращаются клиенту без записи в базу.
+      description: Передаёт тему или конспект в GigaChat. Черновики возвращаются клиенту без записи в базу.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [text]
-              properties:
-                text: {type: string, minLength: 20, maxLength: 4000}
-            example:
-              text: "Вода замерзает при 0 °C и кипит при 100 °C при нормальном давлении."
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [mode, text]
+                  properties:
+                    mode: {type: string, enum: [topic]}
+                    text: {type: string, minLength: 1, maxLength: 160}
+                - type: object
+                  additionalProperties: false
+                  required: [text]
+                  properties:
+                    mode: {type: string, enum: [notes], default: notes}
+                    text: {type: string, minLength: 20, maxLength: 12000}
+            examples:
+              topic:
+                summary: Короткая тема
+                value: {mode: topic, text: Физика}
+              notes:
+                summary: Конспект
+                value: {mode: notes, text: "Вода замерзает при 0 °C и кипит при 100 °C при нормальном давлении."}
       responses:
         "200":
           description: От нуля до пяти черновиков
@@ -209,7 +222,7 @@ paths:
                     maxItems: 5
                     items: {$ref: "#/components/schemas/CardWrite"}
         "422":
-          description: Ошибка поля text
+          description: Ошибка в режиме генерации или длине текста
         "429":
           description: Лимит запросов
         "502":

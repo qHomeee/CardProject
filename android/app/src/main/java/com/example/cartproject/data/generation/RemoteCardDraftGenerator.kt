@@ -5,6 +5,7 @@ import com.example.cartproject.domain.AppError
 import com.example.cartproject.domain.Outcome
 import com.example.cartproject.domain.decks.CardDraftGenerator
 import com.example.cartproject.domain.decks.CardText
+import com.example.cartproject.domain.decks.GenerationMode
 import com.example.cartproject.domain.decks.MAX_GENERATED_CARDS
 import com.example.cartproject.domain.decks.MaterialValidator
 import io.ktor.client.call.NoTransformationFoundException
@@ -22,27 +23,30 @@ import kotlinx.serialization.Serializable
 /** Запрашивает черновики у FastAPI и проверяет формат ответа. */
 internal class RemoteCardDraftGenerator @Inject constructor(private val api: ZapomniApi) :
     CardDraftGenerator {
-    override suspend fun generate(note: String): Outcome<List<CardText>> = try {
-        val response = api.generateCardDrafts(note)
-        when (response.status) {
-            HttpStatusCode.OK -> response.body<GenerationResponse>().validatedCards()
-            HttpStatusCode.TooManyRequests -> Outcome.Failure(AppError.Generation.Busy)
-            HttpStatusCode.GatewayTimeout -> Outcome.Failure(AppError.Generation.Timeout)
-            HttpStatusCode.BadGateway -> Outcome.Failure(AppError.Generation.InvalidResponse)
-            else -> Outcome.Failure(AppError.Generation.Unavailable)
+    override suspend fun generate(text: String, mode: GenerationMode): Outcome<List<CardText>> =
+        try {
+            val response = api.generateCardDrafts(text, mode)
+            when (response.status) {
+                HttpStatusCode.OK -> response.body<GenerationResponse>().validatedCards()
+                HttpStatusCode.TooManyRequests -> Outcome.Failure(AppError.Generation.Busy)
+                HttpStatusCode.GatewayTimeout -> Outcome.Failure(AppError.Generation.Timeout)
+                HttpStatusCode.BadGateway -> Outcome.Failure(AppError.Generation.InvalidResponse)
+                else -> Outcome.Failure(AppError.Generation.Unavailable)
+            }
+        } catch (_: NoTransformationFoundException) {
+            Outcome.Failure(AppError.Generation.InvalidResponse)
+        } catch (_: ContentConvertException) {
+            Outcome.Failure(AppError.Generation.InvalidResponse)
+        } catch (failure: IOException) {
+            currentCoroutineContext().ensureActive()
+            val error = when (failure) {
+                is HttpRequestTimeoutException,
+                is SocketTimeoutException,
+                -> AppError.Generation.Timeout
+                else -> AppError.Network
+            }
+            Outcome.Failure(error)
         }
-    } catch (_: NoTransformationFoundException) {
-        Outcome.Failure(AppError.Generation.InvalidResponse)
-    } catch (_: ContentConvertException) {
-        Outcome.Failure(AppError.Generation.InvalidResponse)
-    } catch (failure: IOException) {
-        currentCoroutineContext().ensureActive()
-        val error = when (failure) {
-            is HttpRequestTimeoutException, is SocketTimeoutException -> AppError.Generation.Timeout
-            else -> AppError.Network
-        }
-        Outcome.Failure(error)
-    }
 }
 
 @Serializable
